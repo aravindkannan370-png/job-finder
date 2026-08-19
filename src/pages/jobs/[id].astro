@@ -1,0 +1,826 @@
+---
+import Navbar from "../../components/Navbar.astro";
+import { getJobs, formatJob } from "../../lib/jobsApi.js";
+
+const { id } = Astro.params;
+
+const apiJobs = await getJobs();
+
+const jobs = apiJobs.map((item, index) =>
+  formatJob(item, index)
+);
+
+const job = jobs.find(
+  (item) => String(item.id) === String(id)
+);
+---
+
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+
+    <title>
+      {job
+        ? `${job.title} | ${job.company} | JobFinder`
+        : "Job Not Found | JobFinder"}
+    </title>
+  </head>
+
+  <body>
+
+    <Navbar />
+
+    {
+      job ? (
+
+        <main class="page">
+
+          <a href="/jobs" class="back">
+            ← Back to Jobs
+          </a>
+
+          <section class="job-header">
+
+            <div class="header-content">
+
+              {
+                job.logo && (
+                  <img
+                    src={job.logo}
+                    alt={`${job.company} logo`}
+                    class="company-logo"
+                  />
+                )
+              }
+
+              <div>
+
+                <p class="company">
+                  {job.company}
+                </p>
+
+                <h1>
+                  {job.title}
+                </h1>
+
+                <div class="meta">
+
+                  <span>
+                    📍 {job.location}
+                  </span>
+
+                  <span>
+                    💼 {job.type}
+                  </span>
+
+                  <span>
+                    💰 {job.salary}
+                  </span>
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </section>
+
+
+          <section class="layout">
+
+            <article class="card">
+
+              <h2>
+                Job Description
+              </h2>
+
+              <div
+                class="description"
+                set:html={job.description}
+              />
+
+              <h2>
+                Job Information
+              </h2>
+
+              <div class="information">
+
+                <div class="info-item">
+                  <span>Company</span>
+                  <strong>{job.company}</strong>
+                </div>
+
+                <div class="info-item">
+                  <span>Location</span>
+                  <strong>{job.location}</strong>
+                </div>
+
+                <div class="info-item">
+                  <span>Job Type</span>
+                  <strong>{job.type}</strong>
+                </div>
+
+                <div class="info-item">
+                  <span>Category</span>
+                  <strong>{job.category}</strong>
+                </div>
+
+                <div class="info-item">
+                  <span>Salary</span>
+                  <strong>{job.salary}</strong>
+                </div>
+
+              </div>
+
+            </article>
+
+
+            <aside class="sidebar">
+
+              <div class="card apply-card">
+
+                <h2>
+                  Interested?
+                </h2>
+
+                <p>
+                  Take the next step in your career
+                  and submit your application.
+                </p>
+
+                <!-- OUR OWN APPLICATION FORM -->
+
+                <a
+                  class="apply"
+                  href={`/apply/${job.id}`}
+                >
+                  Apply Now →
+                </a>
+
+
+                <button
+                  id="save-button"
+                  data-job-id={job.id}
+                  type="button"
+                >
+                  ♡ Save Job
+                </button>
+
+              </div>
+
+            </aside>
+
+          </section>
+
+        </main>
+
+      ) : (
+
+        <main class="not-found">
+
+          <div class="not-found-card">
+
+            <div class="icon">
+              🔎
+            </div>
+
+            <h1>
+              Job Not Found
+            </h1>
+
+            <p>
+              This job could not be found.
+              It may have expired or been removed.
+            </p>
+
+            <a
+              href="/jobs"
+              class="back-button"
+            >
+              ← Browse All Jobs
+            </a>
+
+          </div>
+
+        </main>
+
+      )
+    }
+
+
+    <script>
+
+      const saveButton =
+        document.getElementById(
+          "save-button"
+        );
+
+
+      if (saveButton) {
+
+        const jobId =
+          String(
+            saveButton.dataset.jobId
+          );
+
+
+        let savedJobs =
+          JSON.parse(
+            localStorage.getItem(
+              "savedJobs"
+            ) || "[]"
+          );
+
+
+        function updateButton() {
+
+          if (
+            savedJobs.includes(jobId)
+          ) {
+
+            saveButton.textContent =
+              "♥ Saved";
+
+            saveButton.classList.add(
+              "saved"
+            );
+
+          } else {
+
+            saveButton.textContent =
+              "♡ Save Job";
+
+            saveButton.classList.remove(
+              "saved"
+            );
+
+          }
+
+        }
+
+
+        updateButton();
+
+
+        saveButton.addEventListener(
+          "click",
+          () => {
+
+            if (
+              savedJobs.includes(jobId)
+            ) {
+
+              savedJobs =
+                savedJobs.filter(
+                  (item) =>
+                    item !== jobId
+                );
+
+            } else {
+
+              savedJobs.push(jobId);
+
+            }
+
+
+            localStorage.setItem(
+              "savedJobs",
+              JSON.stringify(
+                savedJobs
+              )
+            );
+
+
+            updateButton();
+
+          }
+        );
+
+      }
+
+    </script>
+
+  </body>
+</html>
+
+
+<style>
+
+  * {
+    box-sizing: border-box;
+  }
+
+
+  body {
+
+    margin: 0;
+
+    font-family:
+      Arial,
+      Helvetica,
+      sans-serif;
+
+    background: #f8fafc;
+
+    color: #172033;
+
+  }
+
+
+  .page {
+
+    max-width: 1100px;
+
+    margin: 0 auto;
+
+    padding:
+      40px 20px 80px;
+
+  }
+
+
+  .back {
+
+    display: inline-block;
+
+    margin-bottom: 25px;
+
+    color: #2563eb;
+
+    text-decoration: none;
+
+    font-weight: 600;
+
+  }
+
+
+  .back:hover {
+
+    text-decoration: underline;
+
+  }
+
+
+  .job-header {
+
+    background: white;
+
+    border:
+      1px solid #e5e7eb;
+
+    border-radius: 18px;
+
+    padding: 40px;
+
+    margin-bottom: 25px;
+
+  }
+
+
+  .header-content {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 20px;
+
+  }
+
+
+  .company-logo {
+
+    width: 70px;
+
+    height: 70px;
+
+    object-fit: contain;
+
+    border:
+      1px solid #e5e7eb;
+
+    border-radius: 12px;
+
+    padding: 8px;
+
+    flex-shrink: 0;
+
+  }
+
+
+  .company {
+
+    color: #2563eb;
+
+    font-weight: 700;
+
+    margin:
+      0 0 10px;
+
+  }
+
+
+  h1 {
+
+    font-size: 42px;
+
+    line-height: 1.2;
+
+    margin:
+      0 0 20px;
+
+  }
+
+
+  .meta {
+
+    display: flex;
+
+    flex-wrap: wrap;
+
+    gap: 20px;
+
+    color: #64748b;
+
+  }
+
+
+  .layout {
+
+    display: grid;
+
+    grid-template-columns:
+      minmax(0, 1fr) 320px;
+
+    gap: 25px;
+
+    align-items: start;
+
+  }
+
+
+  .card {
+
+    background: white;
+
+    border:
+      1px solid #e5e7eb;
+
+    border-radius: 16px;
+
+    padding: 30px;
+
+  }
+
+
+  .card h2 {
+
+    margin-top: 0;
+
+    margin-bottom: 20px;
+
+  }
+
+
+  .description {
+
+    color: #475569;
+
+    line-height: 1.8;
+
+    margin-bottom: 35px;
+
+  }
+
+
+  .description :global(p) {
+
+    margin:
+      0 0 16px;
+
+  }
+
+
+  .description :global(ul) {
+
+    padding-left: 22px;
+
+  }
+
+
+  .description :global(li) {
+
+    margin-bottom: 8px;
+
+  }
+
+
+  .information {
+
+    display: grid;
+
+    grid-template-columns:
+      1fr 1fr;
+
+    gap: 15px;
+
+  }
+
+
+  .info-item {
+
+    padding: 15px;
+
+    background: #f8fafc;
+
+    border-radius: 10px;
+
+  }
+
+
+  .info-item span {
+
+    display: block;
+
+    color: #64748b;
+
+    font-size: 13px;
+
+    margin-bottom: 5px;
+
+  }
+
+
+  .info-item strong {
+
+    display: block;
+
+    color: #172033;
+
+  }
+
+
+  .sidebar {
+
+    position: sticky;
+
+    top: 20px;
+
+  }
+
+
+  .apply-card p {
+
+    color: #64748b;
+
+    line-height: 1.6;
+
+    margin-bottom: 20px;
+
+  }
+
+
+  .apply {
+
+    display: block;
+
+    width: 100%;
+
+    padding: 15px;
+
+    margin-bottom: 12px;
+
+    background: #2563eb;
+
+    color: white;
+
+    text-align: center;
+
+    text-decoration: none;
+
+    border-radius: 9px;
+
+    font-weight: 700;
+
+    transition:
+      background 0.2s,
+      transform 0.2s;
+
+  }
+
+
+  .apply:hover {
+
+    background: #1d4ed8;
+
+    transform:
+      translateY(-1px);
+
+  }
+
+
+  #save-button {
+
+    width: 100%;
+
+    padding: 13px;
+
+    background: white;
+
+    color: #475569;
+
+    border:
+      1px solid #dbe2ea;
+
+    border-radius: 9px;
+
+    cursor: pointer;
+
+    font-weight: 600;
+
+    font-size: 14px;
+
+  }
+
+
+  #save-button:hover {
+
+    background: #f8fafc;
+
+  }
+
+
+  #save-button.saved {
+
+    background: #fff1f2;
+
+    color: #e11d48;
+
+    border-color: #fecdd3;
+
+  }
+
+
+  .not-found {
+
+    min-height: 70vh;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    padding: 30px;
+
+    text-align: center;
+
+  }
+
+
+  .not-found-card {
+
+    max-width: 500px;
+
+    width: 100%;
+
+    padding: 50px 30px;
+
+    background: white;
+
+    border:
+      1px solid #e5e7eb;
+
+    border-radius: 16px;
+
+  }
+
+
+  .icon {
+
+    font-size: 50px;
+
+    margin-bottom: 15px;
+
+  }
+
+
+  .not-found-card h1 {
+
+    font-size: 32px;
+
+    margin-bottom: 10px;
+
+  }
+
+
+  .not-found-card p {
+
+    color: #64748b;
+
+    line-height: 1.6;
+
+    margin-bottom: 25px;
+
+  }
+
+
+  .back-button {
+
+    display: inline-block;
+
+    padding:
+      12px 20px;
+
+    background: #2563eb;
+
+    color: white;
+
+    border-radius: 8px;
+
+    text-decoration: none;
+
+    font-weight: 600;
+
+  }
+
+
+  @media (max-width: 800px) {
+
+    .layout {
+
+      grid-template-columns: 1fr;
+
+    }
+
+
+    .sidebar {
+
+      position: static;
+
+    }
+
+
+    h1 {
+
+      font-size: 34px;
+
+    }
+
+  }
+
+
+  @media (max-width: 600px) {
+
+    .job-header {
+
+      padding: 25px;
+
+    }
+
+
+    .card {
+
+      padding: 22px;
+
+    }
+
+
+    .header-content {
+
+      align-items: flex-start;
+
+    }
+
+
+    .company-logo {
+
+      width: 55px;
+
+      height: 55px;
+
+    }
+
+
+    .information {
+
+      grid-template-columns: 1fr;
+
+    }
+
+
+    .meta {
+
+      flex-direction: column;
+
+      gap: 8px;
+
+    }
+
+  }
+
+</style>

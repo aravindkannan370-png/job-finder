@@ -1,0 +1,679 @@
+---
+import Navbar from "../../components/Navbar.astro";
+import { getJobs, formatJob } from "../../lib/jobsApi.js";
+
+const { id } = Astro.params;
+
+const apiJobs = await getJobs();
+
+const jobs = apiJobs.map((item, index) =>
+  formatJob(item, index)
+);
+
+const job = jobs.find(
+  (item) => String(item.id) === String(id)
+);
+---
+
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+
+    <title>
+      {job
+        ? `Apply for ${job.title}`
+        : "Apply | JobFinder"}
+    </title>
+  </head>
+
+  <body>
+
+    <Navbar />
+
+    {
+      job ? (
+
+        <main class="page">
+
+          <a
+            href={`/jobs/${job.id}`}
+            class="back"
+          >
+            ← Back to Job
+          </a>
+
+          <section class="application-card">
+
+            <div class="header">
+
+              <span class="company">
+                {job.company}
+              </span>
+
+              <h1>
+                Apply for {job.title}
+              </h1>
+
+              <p>
+                Complete the form below to submit
+                your application.
+              </p>
+
+            </div>
+
+
+            <form id="application-form">
+
+              <div class="form-group">
+
+                <label for="name">
+                  Full Name
+                </label>
+
+                <input
+                  id="name"
+                  name="name"
+                  type="text"
+                  placeholder="Enter your full name"
+                  required
+                />
+
+              </div>
+
+
+              <div class="form-group">
+
+                <label for="email">
+                  Email Address
+                </label>
+
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder="Enter your email"
+                  required
+                />
+
+              </div>
+
+
+              <div class="form-group">
+
+                <label for="phone">
+                  Phone Number
+                </label>
+
+                <input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  placeholder="Enter your phone number"
+                  required
+                />
+
+              </div>
+
+
+              <div class="form-group">
+
+                <label for="resume">
+                  Resume URL
+                </label>
+
+                <input
+                  id="resume"
+                  name="resume"
+                  type="url"
+                  placeholder="https://..."
+                  required
+                />
+
+                <small>
+                  Add a link to your resume,
+                  Google Drive, portfolio, etc.
+                </small>
+
+              </div>
+
+
+              <div class="form-group">
+
+                <label for="cover">
+                  Cover Letter
+                </label>
+
+                <textarea
+                  id="cover"
+                  name="cover"
+                  rows="7"
+                  placeholder="Tell the employer why you're a good fit..."
+                  required
+                ></textarea>
+
+              </div>
+
+
+              <button
+                type="submit"
+                class="submit-button"
+              >
+                Submit Application →
+              </button>
+
+            </form>
+
+
+            <div
+              id="success"
+              class="success"
+              style="display: none;"
+            >
+
+              <div class="success-icon">
+                ✓
+              </div>
+
+              <h2>
+                Application Submitted!
+              </h2>
+
+              <p>
+                Your application for
+                <strong>{job.title}</strong>
+                at
+                <strong>{job.company}</strong>
+                has been saved.
+              </p>
+
+              <a
+                href="/jobs"
+                class="jobs-button"
+              >
+                Browse More Jobs
+              </a>
+
+            </div>
+
+          </section>
+
+        </main>
+
+      ) : (
+
+        <main class="not-found">
+
+          <div>
+
+            <h1>
+              Job Not Found
+            </h1>
+
+            <p>
+              This job is no longer available.
+            </p>
+
+            <a href="/jobs">
+              ← Browse Jobs
+            </a>
+
+          </div>
+
+        </main>
+
+      )
+    }
+
+
+    <script>
+
+      const form =
+        document.getElementById(
+          "application-form"
+        );
+
+      const success =
+        document.getElementById(
+          "success"
+        );
+
+
+      if (form && success) {
+
+        form.addEventListener(
+          "submit",
+          (event) => {
+
+            event.preventDefault();
+
+
+            const formData =
+              new FormData(form);
+
+
+            const application = {
+
+              id:
+                Date.now(),
+
+              jobId:
+                "{job?.id}",
+
+              jobTitle:
+                "{job?.title}",
+
+              company:
+                "{job?.company}",
+
+              name:
+                formData.get("name"),
+
+              email:
+                formData.get("email"),
+
+              phone:
+                formData.get("phone"),
+
+              resume:
+                formData.get("resume"),
+
+              coverLetter:
+                formData.get("cover"),
+
+              status:
+                "Submitted",
+
+              date:
+                new Date().toISOString()
+
+            };
+
+
+            const applications =
+              JSON.parse(
+                localStorage.getItem(
+                  "applications"
+                ) || "[]"
+              );
+
+
+            applications.push(
+              application
+            );
+
+
+            localStorage.setItem(
+              "applications",
+              JSON.stringify(
+                applications
+              )
+            );
+
+
+            form.style.display =
+              "none";
+
+            success.style.display =
+              "block";
+
+
+            window.scrollTo({
+              top: 0,
+              behavior: "smooth"
+            });
+
+          }
+        );
+
+      }
+
+    </script>
+
+  </body>
+</html>
+
+
+<style>
+
+  * {
+    box-sizing: border-box;
+  }
+
+
+  body {
+
+    margin: 0;
+
+    font-family:
+      Arial,
+      Helvetica,
+      sans-serif;
+
+    background: #f8fafc;
+
+    color: #172033;
+
+  }
+
+
+  .page {
+
+    max-width: 850px;
+
+    margin: 0 auto;
+
+    padding:
+      40px 20px 80px;
+
+  }
+
+
+  .back {
+
+    display: inline-block;
+
+    margin-bottom: 25px;
+
+    color: #2563eb;
+
+    text-decoration: none;
+
+    font-weight: 600;
+
+  }
+
+
+  .application-card {
+
+    background: white;
+
+    border:
+      1px solid #e5e7eb;
+
+    border-radius: 18px;
+
+    padding: 40px;
+
+    box-shadow:
+      0 8px 30px
+      rgba(15, 23, 42, 0.05);
+
+  }
+
+
+  .header {
+
+    border-bottom:
+      1px solid #e5e7eb;
+
+    padding-bottom: 25px;
+
+    margin-bottom: 30px;
+
+  }
+
+
+  .company {
+
+    color: #2563eb;
+
+    font-weight: 700;
+
+    font-size: 15px;
+
+  }
+
+
+  h1 {
+
+    font-size: 36px;
+
+    margin:
+      10px 0;
+
+  }
+
+
+  .header p {
+
+    color: #64748b;
+
+    margin: 0;
+
+    line-height: 1.6;
+
+  }
+
+
+  .form-group {
+
+    margin-bottom: 22px;
+
+  }
+
+
+  label {
+
+    display: block;
+
+    margin-bottom: 8px;
+
+    font-weight: 700;
+
+  }
+
+
+  input,
+  textarea {
+
+    width: 100%;
+
+    padding: 13px 14px;
+
+    border:
+      1px solid #dbe2ea;
+
+    border-radius: 8px;
+
+    font-size: 15px;
+
+    font-family: inherit;
+
+  }
+
+
+  input:focus,
+  textarea:focus {
+
+    outline:
+      2px solid #2563eb;
+
+    border-color:
+      transparent;
+
+  }
+
+
+  textarea {
+
+    resize: vertical;
+
+  }
+
+
+  small {
+
+    display: block;
+
+    margin-top: 7px;
+
+    color: #64748b;
+
+  }
+
+
+  .submit-button {
+
+    width: 100%;
+
+    padding: 15px;
+
+    border: none;
+
+    border-radius: 9px;
+
+    background: #2563eb;
+
+    color: white;
+
+    font-size: 16px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+  }
+
+
+  .submit-button:hover {
+
+    background: #1d4ed8;
+
+  }
+
+
+  .success {
+
+    text-align: center;
+
+    padding:
+      40px 10px;
+
+  }
+
+
+  .success-icon {
+
+    width: 65px;
+
+    height: 65px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    margin:
+      0 auto 20px;
+
+    border-radius: 50%;
+
+    background: #dcfce7;
+
+    color: #16a34a;
+
+    font-size: 32px;
+
+    font-weight: 800;
+
+  }
+
+
+  .success h2 {
+
+    margin-bottom: 10px;
+
+  }
+
+
+  .success p {
+
+    color: #64748b;
+
+    line-height: 1.7;
+
+  }
+
+
+  .jobs-button {
+
+    display: inline-block;
+
+    margin-top: 15px;
+
+    padding:
+      12px 20px;
+
+    border-radius: 8px;
+
+    background: #2563eb;
+
+    color: white;
+
+    text-decoration: none;
+
+    font-weight: 600;
+
+  }
+
+
+  .not-found {
+
+    min-height: 70vh;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    text-align: center;
+
+    padding: 30px;
+
+  }
+
+
+  .not-found a {
+
+    display: inline-block;
+
+    margin-top: 15px;
+
+    padding:
+      12px 20px;
+
+    background: #2563eb;
+
+    color: white;
+
+    text-decoration: none;
+
+    border-radius: 8px;
+
+  }
+
+
+  @media (max-width: 600px) {
+
+    .application-card {
+
+      padding: 25px 20px;
+
+    }
+
+
+    h1 {
+
+      font-size: 30px;
+
+    }
+
+  }
+
+</style>

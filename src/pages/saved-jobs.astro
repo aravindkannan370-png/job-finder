@@ -1,0 +1,720 @@
+---
+import Navbar from "../components/Navbar.astro";
+import { getJobs, formatJob } from "../lib/jobsApi.js";
+
+const apiJobs = await getJobs();
+
+const jobs = apiJobs.map((item, index) =>
+  formatJob(item, index)
+);
+---
+
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+
+    <title>Saved Jobs | JobFinder</title>
+  </head>
+
+  <body>
+
+    <Navbar />
+
+    <main>
+
+      <section class="hero">
+
+        <span class="eyebrow">
+          YOUR CAREER SHORTLIST
+        </span>
+
+        <h1>
+          Saved Jobs
+        </h1>
+
+        <p>
+          Keep track of the opportunities
+          you don't want to miss.
+        </p>
+
+      </section>
+
+
+      <section class="results">
+
+        <div class="results-header">
+
+          <div>
+
+            <h2>
+              Your Saved Jobs
+            </h2>
+
+            <p>
+              Jobs you've saved for later.
+            </p>
+
+          </div>
+
+          <span id="count">
+            0 jobs
+          </span>
+
+        </div>
+
+
+        <div id="job-list">
+
+          {
+            jobs.map((job) => (
+
+              <article
+                class="job-card"
+                data-job-id={job.id}
+                style="display: none;"
+              >
+
+                <div class="job-info">
+
+                  <span class="company">
+                    {job.company}
+                  </span>
+
+                  <h3>
+                    {job.title}
+                  </h3>
+
+                  <div class="meta">
+
+                    <span>
+                      📍 {job.location}
+                    </span>
+
+                    <span>
+                      💼 {job.type}
+                    </span>
+
+                  </div>
+
+                  <span class="category">
+                    {job.category}
+                  </span>
+
+                </div>
+
+
+                <div class="job-right">
+
+                  <strong>
+                    {job.salary}
+                  </strong>
+
+                  <div class="actions">
+
+                    <a
+                      class="view-button"
+                      href={`/jobs/${job.id}`}
+                    >
+                      View Job →
+                    </a>
+
+                    <button
+                      class="remove-button"
+                      data-remove-id={job.id}
+                      type="button"
+                    >
+                      Remove
+                    </button>
+
+                  </div>
+
+                </div>
+
+              </article>
+
+            ))
+          }
+
+        </div>
+
+
+        <div id="empty">
+
+          <div class="empty-icon">
+            ♡
+          </div>
+
+          <h2>
+            No saved jobs yet
+          </h2>
+
+          <p>
+            Browse available jobs and save
+            the ones you're interested in.
+          </p>
+
+          <a
+            class="browse-button"
+            href="/jobs"
+          >
+            Browse Jobs
+          </a>
+
+        </div>
+
+      </section>
+
+    </main>
+
+
+    <script>
+
+      function getSavedJobs() {
+
+        try {
+
+          return JSON.parse(
+            localStorage.getItem(
+              "savedJobs"
+            ) || "[]"
+          );
+
+        } catch {
+
+          return [];
+
+        }
+
+      }
+
+
+      function displaySavedJobs() {
+
+        const savedJobs =
+          getSavedJobs();
+
+
+        const cards =
+          document.querySelectorAll(
+            ".job-card"
+          );
+
+
+        const count =
+          document.getElementById(
+            "count"
+          );
+
+
+        const empty =
+          document.getElementById(
+            "empty"
+          );
+
+
+        let visibleCount = 0;
+
+
+        cards.forEach((card) => {
+
+          const id =
+            String(
+              card.dataset.jobId
+            );
+
+
+          if (
+            savedJobs.includes(id)
+          ) {
+
+            card.style.display =
+              "flex";
+
+            visibleCount++;
+
+          } else {
+
+            card.style.display =
+              "none";
+
+          }
+
+        });
+
+
+        count.textContent =
+          `${visibleCount} ${
+            visibleCount === 1
+              ? "job"
+              : "jobs"
+          }`;
+
+
+        if (visibleCount === 0) {
+
+          empty.style.display =
+            "block";
+
+        } else {
+
+          empty.style.display =
+            "none";
+
+        }
+
+
+        document
+          .querySelectorAll(
+            ".remove-button"
+          )
+          .forEach((button) => {
+
+            button.onclick = () => {
+
+              const id =
+                String(
+                  button.dataset.removeId
+                );
+
+
+              const updatedJobs =
+                getSavedJobs().filter(
+                  (jobId) =>
+                    String(jobId) !== id
+                );
+
+
+              localStorage.setItem(
+                "savedJobs",
+                JSON.stringify(
+                  updatedJobs
+                )
+              );
+
+
+              displaySavedJobs();
+
+            };
+
+          });
+
+      }
+
+
+      displaySavedJobs();
+
+    </script>
+
+  </body>
+</html>
+
+
+<style>
+
+  * {
+    box-sizing: border-box;
+  }
+
+
+  body {
+
+    margin: 0;
+
+    font-family:
+      Arial,
+      Helvetica,
+      sans-serif;
+
+    background: #f8fafc;
+
+    color: #172033;
+
+  }
+
+
+  .hero {
+
+    text-align: center;
+
+    padding:
+      75px 20px 55px;
+
+    background: white;
+
+  }
+
+
+  .eyebrow {
+
+    color: #2563eb;
+
+    font-size: 13px;
+
+    font-weight: 800;
+
+    letter-spacing: 2px;
+
+  }
+
+
+  .hero h1 {
+
+    font-size: 52px;
+
+    margin:
+      15px 0;
+
+  }
+
+
+  .hero p {
+
+    color: #64748b;
+
+    font-size: 18px;
+
+    margin: 0;
+
+  }
+
+
+  .results {
+
+    max-width: 1100px;
+
+    margin:
+      40px auto;
+
+    padding: 20px;
+
+  }
+
+
+  .results-header {
+
+    display: flex;
+
+    justify-content:
+      space-between;
+
+    align-items: center;
+
+    margin-bottom: 25px;
+
+  }
+
+
+  .results-header h2 {
+
+    margin:
+      0 0 6px;
+
+    font-size: 28px;
+
+  }
+
+
+  .results-header p {
+
+    margin: 0;
+
+    color: #64748b;
+
+  }
+
+
+  #count {
+
+    color: #64748b;
+
+    font-weight: 600;
+
+  }
+
+
+  .job-card {
+
+    background: white;
+
+    border:
+      1px solid #e5e7eb;
+
+    border-radius: 14px;
+
+    padding: 25px;
+
+    margin-bottom: 15px;
+
+    justify-content:
+      space-between;
+
+    gap: 30px;
+
+  }
+
+
+  .company {
+
+    color: #2563eb;
+
+    font-weight: 700;
+
+  }
+
+
+  .job-info h3 {
+
+    margin:
+      8px 0;
+
+    font-size: 22px;
+
+  }
+
+
+  .meta {
+
+    display: flex;
+
+    gap: 20px;
+
+    color: #64748b;
+
+    margin:
+      12px 0;
+
+  }
+
+
+  .category {
+
+    display: inline-block;
+
+    background: #eff6ff;
+
+    color: #2563eb;
+
+    padding:
+      6px 10px;
+
+    border-radius: 20px;
+
+    font-size: 13px;
+
+  }
+
+
+  .job-right {
+
+    min-width: 220px;
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: flex-end;
+
+    justify-content: center;
+
+    gap: 18px;
+
+  }
+
+
+  .actions {
+
+    display: flex;
+
+    gap: 10px;
+
+  }
+
+
+  .view-button {
+
+    background: #2563eb;
+
+    color: white;
+
+    padding:
+      10px 16px;
+
+    border-radius: 7px;
+
+    text-decoration: none;
+
+    font-weight: 600;
+
+  }
+
+
+  .view-button:hover {
+
+    background: #1d4ed8;
+
+  }
+
+
+  .remove-button {
+
+    padding:
+      10px 16px;
+
+    border:
+      1px solid #fecdd3;
+
+    border-radius: 7px;
+
+    background: #fff1f2;
+
+    color: #e11d48;
+
+    cursor: pointer;
+
+    font-weight: 600;
+
+  }
+
+
+  .remove-button:hover {
+
+    background: #ffe4e6;
+
+  }
+
+
+  #empty {
+
+    display: none;
+
+    text-align: center;
+
+    background: white;
+
+    border:
+      1px solid #e5e7eb;
+
+    border-radius: 14px;
+
+    padding:
+      70px 20px;
+
+  }
+
+
+  .empty-icon {
+
+    font-size: 55px;
+
+    color: #94a3b8;
+
+  }
+
+
+  #empty h2 {
+
+    margin:
+      10px 0;
+
+  }
+
+
+  #empty p {
+
+    color: #64748b;
+
+    margin-bottom: 25px;
+
+  }
+
+
+  .browse-button {
+
+    display: inline-block;
+
+    background: #2563eb;
+
+    color: white;
+
+    padding:
+      12px 20px;
+
+    border-radius: 8px;
+
+    text-decoration: none;
+
+    font-weight: 600;
+
+  }
+
+
+  @media (max-width: 750px) {
+
+    .job-card {
+
+      flex-direction: column;
+
+    }
+
+
+    .job-right {
+
+      min-width: 0;
+
+      align-items: flex-start;
+
+    }
+
+
+    .hero h1 {
+
+      font-size: 40px;
+
+    }
+
+  }
+
+
+  @media (max-width: 500px) {
+
+    .hero h1 {
+
+      font-size: 34px;
+
+    }
+
+
+    .meta {
+
+      flex-direction: column;
+
+      gap: 8px;
+
+    }
+
+
+    .actions {
+
+      width: 100%;
+
+      flex-direction: column;
+
+    }
+
+
+    .view-button,
+    .remove-button {
+
+      text-align: center;
+
+      width: 100%;
+
+    }
+
+  }
+
+</style>
